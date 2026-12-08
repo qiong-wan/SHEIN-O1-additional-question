@@ -78,4 +78,24 @@ class ExplanationTests(unittest.TestCase):
         self.assertEqual(server.utility_topics('解释店铺评分',[{'content':'查询英国节假日'}]),[])
         self.assertTrue(server.relevant_utility({'name':'exchange_rates'},['exchange']))
 
+    def test_detailed_followup_keeps_decision_evidence_without_forced_tools(self):
+        s=self.app.session(self.app.new('H-000004')['id'])
+        step={'label':'属性文本与结构联合预测','before':0.0,'after':-0.2,'delta':-0.2}
+        analysis={'admission':{'decision':'驳回','margin':-0.2},
+                  'explanation':{'steps':[step],'decisive_step':step,'negative_factors':[step]}}
+        s.state['messages']=[{'role':'user','content':'为什么不放行'},
+                             {'role':'assistant','content':'联合预测下拉。','claims':[]}]
+        def response(session,instruction,context,stage):
+            if stage=='plan':return {'answer_mode':'decision','tools':[]}
+            self.assertAlmostEqual(context['decision_reading']['remaining_gap_to_pass'],0.2)
+            self.assertIn(s.state['current_facts_id'],[e['id'] for e in context['evidence']])
+            self.assertNotIn('上架当日店铺评分带','\n'.join(e['text'] for e in context['evidence']))
+            self.assertIn('previous_answers',context)
+            return {'summary':'该联合预测仍低于放行门槛。','claims':[]}
+        with patch.object(self.app.store,'analysis',return_value=analysis), \
+             patch.object(self.app.model,'complete',side_effect=response), \
+             patch.object(s,'local_tool') as local:
+            self.app.chat(s,'请告诉我更多信息，我觉得不够有力')
+        local.assert_not_called()
+
 if __name__=='__main__':unittest.main()
