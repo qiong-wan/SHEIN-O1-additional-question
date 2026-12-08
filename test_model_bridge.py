@@ -53,6 +53,17 @@ class ModelContractTests(unittest.TestCase):
         item['admission']['main_margin']=0.4;self.save()
         with self.assertRaisesRegex(ValueError,'融合不一致'):bridge.validate_bundle(self.bundle,self.data)
 
+    def test_explanation_must_follow_the_actual_margin(self):
+        item=self.document['items'][0]
+        item['explanation']={'final_margin':0.1,'steps':[{'before':0.0,'after':0.2,'delta':0.2},
+                                                      {'before':0.2,'after':0.1,'delta':-0.1}]}
+        self.save()
+        _,predictions=bridge.validate_bundle(self.bundle,self.data)
+        self.assertEqual(predictions['low']['explanation']['final_margin'],0.1)
+        item['explanation']['steps'][1]['before']=0.4
+        self.save()
+        with self.assertRaisesRegex(ValueError,'路径不连续'):bridge.validate_bundle(self.bundle,self.data)
+
 class ModelApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -102,5 +113,20 @@ class ModelApiTests(unittest.TestCase):
             self.assertIn('最终放行边际 0.125000',evidence['text'])
             self.assertIn('大于或等于0放行',evidence['text'])
             self.assertNotIn('top3',evidence['text'])
+
+    def test_explanation_is_available_in_analysis_and_citable_facts(self):
+        p=self.app.store.predictions['H-000004'].copy()
+        explanation={'summary':'属性文本与结构联合预测使边际转为驳回。',
+                     'negative_factors':[{'label':'属性文本与结构联合预测','before':0.1,'after':-0.1,'delta':-0.2}],
+                     'positive_factors':[]}
+        p.update(origin_kind='main_model',model='RARE',admission={'decision':'驳回','margin':-0.1,'main_margin':-0.1,'threshold':0},
+                 routing={'fallback_weight':0,'coverage':{},'fallback':None},explanation=explanation)
+        doc={'generated_at':'2026-12-08','training_batches':['B01','B02'],'query_batches':['B03'],'csv_sha256':'test'}
+        with patch.dict(self.app.store.predictions,{'H-000004':p}),patch.object(self.app.store,'model_document',doc):
+            self.assertEqual(self.app.store.analysis('H-000004')['explanation'],explanation)
+            session=self.app.session(self.app.new('H-000004')['id'])
+            evidence=session.local_tool('inspect',scope='prediction')
+            self.assertIn(explanation['summary'],evidence['text'])
+            self.assertIn('下拉边际 0.200000',evidence['text'])
 
 if __name__=='__main__':unittest.main()

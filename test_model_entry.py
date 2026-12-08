@@ -46,7 +46,7 @@ class EntryTests(unittest.TestCase):
             self.assertEqual(document['items'][0]['ranking']['score'],0.8)
             self.assertAlmostEqual(document['items'][1]['admission']['margin'],0.05+0.5*(6/6.7-0.5))
             self.assertTrue(document['items'][1]['cold_start'])
-            self.assertEqual(set(document['adapter_sha256']),{'model_entry.py','model_contract.py'})
+            self.assertEqual(set(document['adapter_sha256']),{'model_entry.py','model_contract.py','decision_trace.py'})
 
 
 if __name__=='__main__':

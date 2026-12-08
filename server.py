@@ -164,7 +164,8 @@ class Store:
         return {'schema_version':'rare.analysis.v1','item_id':item_id,'batch':item['listing_batch'],
                 'ranking':prediction['ranking'] if prediction else None,
                 'admission':prediction['admission'] if prediction else None,
-                'routing':prediction['routing'] if prediction else None,'provenance':provenance}
+                'routing':prediction['routing'] if prediction else None,
+                'explanation':prediction.get('explanation') if prediction else None,'provenance':provenance}
 
     def catalogue(self, query='', mode='all', page=1):
         keys = sorted(self.items)  # 仅目录顺序，不参与预测。
@@ -258,6 +259,13 @@ class Session:
                       '结果来源：'+d['model_analysis']['provenance']['label']+'。']
             if p.get('origin_kind')=='main_model':
                 a,route=p['admission'],p['routing']
+                explanation=p.get('explanation')
+                if explanation:
+                    lines += ['决策原因：'+explanation['summary']]
+                    steps=explanation.get('steps',explanation['negative_factors']+explanation['positive_factors'])
+                    for index,factor in enumerate(steps,1):
+                        direction='下拉' if factor['delta']<0 else '上拉'
+                        lines += [f"决策环节：第{index}步，{factor['label']}；{direction}边际 {abs(factor['delta']):.6f}；该环节前 {factor['before']:.6f}，后 {factor['after']:.6f}。"]
                 lines += [f"最终放行边际 {a['margin']:.6f}；放行门槛为0，大于或等于0放行，小于0驳回。",
                           f"主模型放行边际 {a['main_margin']:.6f}；类目回退权重 {route['fallback_weight']:.4f}。"]
                 if route['fallback']:
@@ -280,7 +288,7 @@ class Session:
                 prefixes={
                     'shop':('店铺主营类目：','合作模式：','上架当日店铺评分带：','采用 '),
                     'product':('上架批次 ','属性条数：','素材完备标记：'),
-                    'prediction':('模型参考分 ','试销排序分 ','结果来源：','最终放行边际 ','主模型放行边际 ','回退条件：','回退分支边际 ','本品采用常规路径'),
+                    'prediction':('模型参考分 ','试销排序分 ','结果来源：','最终放行边际 ','主模型放行边际 ','回退条件：','回退分支边际 ','本品采用常规路径','决策原因：','决策环节：'),
                 }[scope]
                 text='\n'.join(line for line in self.internal_facts().splitlines() if line.startswith(prefixes))
                 return self.add_evidence({'shop':'店铺信息','product':'商品信息','prediction':'模型预测'}[scope],
@@ -688,7 +696,8 @@ ANSWER_PROMPT += EXPLANATION_WRITING
 EDIT_PROMPT += EXPLANATION_WRITING
 
 RARE_WRITING = """
-当model_analysis.provenance.kind为main_model时，排序分用于试销优先级，放行决定由admission.margin与0比较产生。回答放行原因时优先引用本品的最终边际、主模型边际及实际回退权重，说明它们的计算关系。routing.fallback中的预期代价只属于回退分支；单步路由权重不是整个模型的最终特征占比。没有回退时说明本品采用常规路径即可，不输出空回退资料。已有决策边际足以解释决定的产生，不再机械追加“当前预测未附逐项归因”；只有用户要求具体特征的权重时才说明该信息未输出。baseline_reference和archived_prediction是对应来源的参考记录，不能借其top3解释主体模型。只回答当前问题需要的部分。
+存在model_analysis.explanation时，解释驳回首句直接指出主要下拉环节，再用边际变化支持；先讲原因，不以最终分数或边际值复述决定。引用summary及negative_factors，指出最后跨过零门槛的步骤。steps记录完整路径：若省略中间步骤，应直接说“最终边际为”，不要把不相邻的数值写成一次加减关系。正向支持仅在用户提问需要时展开。它是按执行顺序记录的边际变化，不是独立特征贡献；不得把先下拉后撤销的步骤说成最终独立权重。标签为“属性文本与结构联合预测”时保持联合预测含义，不推断文案差、不声称属性文本单独主导；类目适用条件也不等于类目特征的因果贡献。不把店铺无历史或评分低自动编造成扣分原因。没有explanation时只使用已有边际与回退事实，不虚构细分原因。无需每次向用户重复这些方法说明，直接用准确的标签和数字回答。
+当model_analysis.provenance.kind为main_model时，排序分用于试销优先级，放行决定由admission.margin与0比较产生。没有explanation时，引用本品的最终边际、主模型边际及实际回退权重说明决定的产生。routing.fallback中的预期代价只属于回退分支；单步路由权重不是整个模型的最终特征占比。未触发回退时不主动补充常规路径或零权重说明。用户未问排序分时，不附加排序分用途的概念说明。已有决策边际足以解释决定的产生，不再机械追加“当前预测未附逐项归因”；只有用户要求具体特征的权重时才说明该信息未输出。baseline_reference和archived_prediction是对应来源的参考记录，不能借其top3解释主体模型。只回答当前问题需要的部分。
 """
 ANSWER_PROMPT += RARE_WRITING
 EDIT_PROMPT += RARE_WRITING

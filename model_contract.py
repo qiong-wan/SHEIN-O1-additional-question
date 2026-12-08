@@ -14,11 +14,17 @@ def sha256(path):
 
 
 def write_details(path, csv_path, data_dir, package, train, items, rank, margin,
-                  main_rank, main_margin, probabilities, route):
+                  main_rank, main_margin, probabilities, route, explanations=None):
     training_batches = sorted(train.listing_batch.unique().tolist())
     rows = []
     training_shops = set(train.shop_id)
     for i, item in enumerate(items.itertuples(index=False)):
+        explanation = explanations[i] if explanations else None
+        if explanation:
+            for step in (explanation['steps'] + explanation['negative_factors'] + explanation['positive_factors'] +
+                         ([explanation['decisive_step']] if explanation['decisive_step'] else [])):
+                if 'condition' in step:
+                    step['condition_fields'] = sorted(step.pop('condition'))
         weight = float(route['weight'][i])
         fallback = None
         if weight > 0 and probabilities is not None:
@@ -45,6 +51,7 @@ def write_details(path, csv_path, data_dir, package, train, items, rank, margin,
                         'coverage': {key: bool(route[key][i]) for key in
                                      ('leaf_new','main_new','uncovered','leaf_missing','main_missing')},
                         'fallback': fallback},
+            'explanation': explanation,
         })
     code = {p.name: sha256(p) for p in sorted(package.iterdir())
             if p.is_file() and p.suffix in ('.py','.json')}
@@ -57,7 +64,7 @@ def write_details(path, csv_path, data_dir, package, train, items, rank, margin,
         'input_sha256': {p.name: sha256(p) for p in sorted(data_dir.glob('*.csv'))},
         'code_sha256': code, 'items': rows,
         'adapter_sha256': {name: sha256(Path(__file__).parent/name)
-                           for name in ('model_entry.py', 'model_contract.py')},
+                           for name in ('model_entry.py', 'model_contract.py', 'decision_trace.py')},
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2), encoding='utf-8')

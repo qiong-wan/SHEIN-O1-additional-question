@@ -24,6 +24,7 @@ from baseline_model import validate_output
 from features import read_csv
 from legacy_predict import compose
 from novel import fallback, merge
+from decision_trace import DecisionTrace
 
 
 def main():
@@ -40,9 +41,14 @@ def main():
     recipe = json.loads((package / "recipe.json").read_bytes())
     config = json.loads((package / "fallback_config.json").read_bytes())
     probabilities, route, _ = fallback(train, items, args.data_dir, config)
-    rank, margin = compose(train, items, args.data_dir, recipe, return_components=True)
+    with DecisionTrace(len(items)) as trace:
+        rank, margin = trace.function(compose)(train, items, args.data_dir, recipe, return_components=True)
+    if trace.current is None:
+        trace.record(margin, '综合基础预测', 'base')
     main_rank, main_margin = rank.copy(), margin.copy()
     rank, margin = merge(items, rank, margin, probabilities, route)
+    trace.record(margin, '类目覆盖回退预测', 'fallback')
+    explanations = trace.explanations(margin)
     output = pd.DataFrame({
         "item_id": items.item_id,
         "score": rank,
@@ -55,7 +61,7 @@ def main():
     if args.details_out:
         from model_contract import write_details
         write_details(args.details_out, args.out, args.data_dir, package, train, items,
-                      rank, margin, main_rank, main_margin, probabilities, route)
+                      rank, margin, main_rank, main_margin, probabilities, route, explanations)
 
 
 if __name__ == "__main__":

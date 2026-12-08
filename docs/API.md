@@ -58,3 +58,14 @@ python model_entry.py --data-dir DATA --out prediction.csv --details-out details
 主体 predict.py 仍仅接收原有 --data-dir、--out 参数。附加题 model_entry.py 调用相邻主体的同一套计算函数，并由本目录 model_contract.py 导出诊断。CSV 固定为 `item_id,score,decision`。JSON 顶层包含 schema_version、producer=RARE、generated_at、training_batches、training_rows、query_batches、row_count、csv_sha256、input_sha256、code_sha256、adapter_sha256 和 items。每个 item 包含 item_id、batch、cold_start、ranking、admission、routing。JSON 不包含商品真实档位、原始属性或模型密钥。
 
 适配器校验准备输入后额外记录 source_sha256，用来与网页当前原始资料目录匹配。input_sha256 指向按批次截取后的实际模型输入；code_sha256 记录参与本次运行的主体代码与配置，adapter_sha256 记录附加题诊断入口与导出器。只有完整通过校验的运行可写入 active.json。失败运行不替换现有生效结果。
+
+
+## 决策原因 explanation
+
+新的 `rare.prediction.v1` 商品记录及 `rare.analysis.v1` 响应增加 `explanation`；旧结果为 null，更新模型分析后生成。`method=decision_path_deltas`，包含 summary、negative_factors（最多3项）、positive_factors（最多2项）、decisive_step、steps、final_margin。
+
+每步含 label、stage、before、after、delta、condition_fields、model_family。delta=after-before；第一步从0开始，相邻步骤衔接，全部 delta 相加等于 admission.margin。decisive_step 为最终驳回商品最后一次从非负边际转为负边际的环节。校验器拒绝不连续或与当前最终边际不符的解释。
+
+标签依据实际模型 family、输入配置和适用条件产生，不从模型名称猜测特征贡献。文本分支使用联合标签，未拆分的初始预测保留“综合基础预测”。这些是顺序计算路径，不能作为独立特征贡献或修改商品后的因果预测。排序轨变化不作为放行原因。
+
+`decision_trace.py` 在附加题进程中为主体函数的副本插入观察调用，不改写主体文件或计算语句；`adapter_sha256` 增加此文件的摘要。网页立即展示原因，聊天通过站内证据引用同一份计算结果。

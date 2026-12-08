@@ -98,10 +98,21 @@ def validate_bundle(folder, data_dir):
         effective = ((1-weight)*admission['main_margin']+weight*fallback['margin']) if fallback else admission['main_margin']
         if not math.isclose(margin,effective,abs_tol=1e-10):
             raise ValueError('主体决策边际融合不一致')
+        explanation=item.get('explanation')
+        if explanation:
+            cursor=0.0
+            for step in explanation['steps']:
+                values=[float(step[k]) for k in ('before','after','delta')]
+                if not all(math.isfinite(v) for v in values) or not math.isclose(cursor,values[0],abs_tol=1e-9) or not math.isclose(values[1]-values[0],values[2],abs_tol=1e-9):
+                    raise ValueError('决策解释路径不连续')
+                cursor=values[1]
+            if not math.isclose(cursor,margin,abs_tol=1e-9) or not math.isclose(explanation['final_margin'],margin,abs_tol=1e-9):
+                raise ValueError('决策解释与最终边际不一致')
         predictions[row['item_id']] = {
             'score':score,'decision':row['decision'],'model':'RARE','source':'主体模型 / prediction.csv',
             'batch':item['batch'],'origin_kind':'main_model','ranking':ranking,'admission':admission,
             'routing':routing,'cold_start':item['cold_start'],
+            'explanation':explanation,
             'revision':revision,
         }
     return document, predictions
