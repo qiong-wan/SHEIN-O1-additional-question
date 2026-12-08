@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>早知道 · 选品工作台</title><link href="/style.css" rel="stylesheet"/></head>
+<body class="login-screen">
+<section id="login-panel" class="login-shell" aria-labelledby="login-title">
+  <div class="login-story">
+    <a class="brand" href="/" aria-label="早知道首页"><span class="brand-icon">早<span>.</span></span><span class="brand-name">早知道<small>THE SELECTION STUDIO</small></span></a>
+    <div class="login-story-main"><span class="login-eyebrow">从信号到判断</span><h1>好商品，<br>早一步<span>看见。</span></h1><p>连接你的模型，<br>和选品助手一起找到判断的依据。</p><div class="login-orbit" aria-hidden="true">↗</div></div>
+    <div class="login-story-footer">商品洞察 · 市场观察 · 选品分析</div>
+  </div>
+  <div class="login-entry"><div class="login-card">
+    <span class="login-eyebrow">开始探索</span><h2 id="login-title">登录选品工作台</h2><p class="login-intro">使用你的 API Key 连接模型服务。</p>
+    <div class="login-tabs" role="tablist" aria-label="模型服务商">
+      <button id="provider-deepseek" type="button" role="tab" aria-selected="true" aria-controls="login-fields" data-provider="deepseek">DeepSeek <span>推荐</span></button>
+      <button id="provider-other" type="button" role="tab" aria-selected="false" aria-controls="login-fields" tabindex="-1" data-provider="other">其他</button>
+    </div>
+    <form id="login-form" autocomplete="off">
+      <div id="login-fields" role="tabpanel" aria-labelledby="provider-deepseek">
+        <p id="provider-note" class="provider-note">使用 DeepSeek 官方接口，默认模型 deepseek-flash。</p>
+        <div id="other-fields" hidden>
+          <label class="login-field" for="api-base">API 基础地址<input id="api-base" type="url" placeholder="https://api.example.com/v1" autocomplete="off" disabled></label>
+          <label class="login-field" for="api-model">模型名称<input id="api-model" type="text" placeholder="填写服务商提供的模型 ID" maxlength="200" autocomplete="off" disabled></label>
+        </div>
+        <label class="login-field" for="api-key">API Key<input id="api-key" type="password" placeholder="粘贴你的 API Key" required maxlength="4096" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <button id="login-submit" class="login-submit" type="submit">连接并登录 <span>↗</span></button>
+    </form>
+    <div class="login-reminder"><strong>使用后，请清除密钥</strong><p>API Key 将明文保存在本机 <code id="env-path">DS.env</code> 中。使用完毕请点击“退出登录”，自动清除文件与内存中的密钥；也可以手动删除文件中的 <code>API_KEY</code>。关闭网页不会自动清除密钥；手动删除后请重启后端，清除内存中的密钥。</p></div>
+  </div></div>
+</section>
+<header class="site-header">
+<a aria-label="早知道首页" class="brand" href="/"><span class="brand-icon">早<span>.</span></span><span class="brand-name">早知道<small>THE SELECTION STUDIO</small></span></a>
+<div class="header-actions"><span class="model-status"><i class="status-dot"></i><span id="model-name">模型分析</span></span><button class="button secondary" id="guide-btn">使用指南 ↗</button><button class="button secondary" id="logout-btn" title="退出并清除 env 中的 API Key">退出登录</button></div>
+</header>
+<section aria-labelledby="page-title" class="studio-hero">
+<div class="hero-kicker"><span>商品 · 市场 · 判断</span><span>POWERED BY INSIGHT</span></div>
+<div class="hero-main"><h1 id="page-title">好商品，<br class="mobile-break"/>早一步<span class="title-outline">看见</span><span class="hero-dot">.</span></h1><div class="hero-aside"><span aria-hidden="true" class="hero-symbol">↗</span><p>从商品信号到市场洞察，<br/>让每一次选择都有依据。</p><button class="hero-link" data-scroll="analysis-panel">开始你的判断 <span>↓</span></button></div></div>
+<div class="hero-bottom"><span>EARLY INSIGHT. BETTER SELECTION.</span><span>选品工作台 / WORKSPACE</span></div>
+</section>
+<div class="app-layout">
+<button id="catalogue-tab" class="catalogue-tab" aria-label="展开全部商品目录" title="展开全部商品目录" aria-controls="catalogue" aria-expanded="false" hidden>全部商品 <span>›</span></button>
+<aside aria-label="全部商品目录" class="rail" id="catalogue">
+<div class="catalogue-controls"><button id="catalogue-close" aria-label="收起商品目录" aria-controls="catalogue" aria-expanded="true" title="收起商品目录">‹ <span>收起</span></button></div>
+<div class="rail-kicker">THE CATALOGUE</div>
+<div class="case-heading">全部商品 <span id="case-count">—</span></div>
+<label class="search-box"><span>⌕</span><input aria-label="搜索商品" id="search" placeholder="搜索商品编号 / 品类"/></label>
+<select aria-label="商品状态" id="filter"><option value="all">全部商品</option><option value="放行">放行</option><option value="驳回">驳回</option></select>
+<div class="case-list" id="case-list"><div class="rail-note">正在读取资料包…</div></div>
+<div class="pagination"><button aria-label="上一页" id="prev">←</button><label class="page-jump"><input aria-label="目录页码" id="page-input" min="1" type="number" value="1"/><span id="page-label">/ 1</span></label><button aria-label="下一页" id="next">→</button></div>
+<div class="rail-footer">选择商品，开始探索。<span>↗</span></div>
+</aside>
+<main>
+<section class="workspace">
+<div class="workspace-heading"><h2>选品工作空间<span> / Selection</span></h2><span class="workspace-caption">发现信号，做出判断。</span></div>
+<div class="stats-row"><div><span class="stat-icon">▦</span><section><strong id="total-items">—</strong><small>商品总览 / Products</small></section></div><div><span class="stat-icon">⇄</span><section><strong id="decision-counts">—</strong><small>放行 / 驳回</small></section></div><div><span class="stat-icon">◎</span><section><strong>12 <em>类</em></strong><small>审核维度 / Criteria</small></section></div><div><span class="stat-icon">↗</span><section><strong id="evidence-stat">0 <em>条</em></strong><small>本次依据 / Evidence</small></section></div></div>
+<div class="content-grid">
+<section class="main-column">
+
+
+<article class="card conversation-card" id="analysis-panel"><div class="section-title"><span>与选品助手对话</span><span class="live-pill">LET’S EXPLORE</span></div>
+<div aria-live="polite" class="conversation" id="conversation"><div class="welcome"><span class="assistant-icon">✦</span><h2>这个决定，依据是什么？</h2><p>点选“解释当前决定”，<br/>查看选品结论与关键依据。</p></div></div>
+<div class="busy" hidden="" id="busy"><span class="spinner"></span>正在分析商品表现…</div>
+<div class="suggestions"><button data-question="请解释这件商品为什么被放行或驳回，重点说明与当前判断有关的证据及推理。">解释当前决定</button><button data-question="这个店的评分我有疑虑，请结合店铺表现和商品预测解释当前结果。">质疑店铺评分</button><button data-question="能告诉我更多信息吗，我觉得你的说法不够有力。">补充判断依据</button><button data-question="我认为这个品被误判，按【重复铺货】再看一遍。">按重复铺货复核</button></div>
+<form class="composer" id="chat-form"><textarea aria-label="向选品助手提问" id="question" maxlength="2000" placeholder="追问判断依据，例如：店铺评分为什么支持这个决定？" rows="2"></textarea><button class="button primary" id="send" type="submit">发送 <span>↑</span></button></form>
+<div class="composer-note">支持连续追问 · 点击引用查看依据</div>
+</article>
+</section>
+<aside class="review-column"><div aria-label="分析资料" class="detail-tabs" role="tablist"><button aria-selected="true" data-panel="product-panel" role="tab">商品</button><button aria-selected="false" data-panel="decision-panel" role="tab">决定</button><button aria-selected="false" data-panel="market-panel" role="tab">市场</button><button aria-selected="false" data-panel="evidence-panel" role="tab">依据</button></div>
+
+
+<div class="detail-scroll"><article class="card product-card" id="product-panel" role="tabpanel"><div class="section-title"><span>商品与站内信号</span><span class="subtle">上架时点快照</span></div><div id="product"><div class="empty">从左侧选择一件商品，开始审核。</div></div></article><article class="card decision-card" hidden="" id="decision-panel" role="tabpanel"><div class="section-title"><span>决策工作区</span><span class="subtle">人工确认</span></div><div class="model-connection"><div id="model-run-status" role="status">正在读取模型结果…</div><button id="model-run" class="button secondary" type="button">更新模型分析 ↗</button></div><div id="advice"><div class="empty small">完成分析后，在这里比较建议与依据。</div></div><button class="button primary wide" disabled="" id="override-btn">记录人工决定 <span>↗</span></button><div id="override-history"></div></article><article class="card evidence-card" hidden="" id="evidence-panel" role="tabpanel"><div class="section-title"><span>证据链</span><button class="text-button" id="verify">校验记录 ↗</button></div><div id="evidence-list"><div class="empty small">每一条来源都会记录在这里。</div></div><div class="evidence-footer"><span id="usage"></span><a class="text-button disabled" href="#" id="export">导出会话 ↓</a></div><section hidden="" id="evidence-dialog"><div class="dialog-heading"><h2 id="evidence-title">证据详情</h2><button aria-label="关闭" class="close" data-close="evidence-dialog">×</button></div><div id="evidence-body"></div></section></article><article class="card market-card" hidden="" id="market-panel" role="tabpanel">
+<div class="section-title"><span>市场观察 <span class="subtle">/ Market signals</span></span><span>↗</span></div>
+<div class="market-intro">从关键词热度，到风格与使用场景，再看零售商如何组织品类。</div>
+<div class="market-controls"><label>观察主题<input id="market-focus" maxlength="120" placeholder="例如：通勤妆容、露营、复古首饰；留空探索主营品类"/></label><label>社媒来源<select id="social-platform"><option value="auto">多来源探索</option><option value="pinterest">Pinterest</option><option value="tiktok">TikTok</option><option value="reddit">Reddit</option><option value="xiaohongshu">小红书</option></select></label></div>
+<div class="market-actions"><button data-research="search_interest"><b>搜索热度 ↗</b><small>关键词 · 公开指数研究</small></button><button data-research="social_trends"><b>社媒风格 ↗</b><small>风格 · 场景 · 搜索变化</small></button><button data-research="retail_observe"><b>零售观察 ↗</b><small>品类结构 · 榜单 · 编辑推荐</small></button></div>
+<div aria-live="polite" id="market-results"><p class="market-empty">选一个方向开始查询。结果包含具体观察、选品启发和来源。</p></div>
+</article></div></aside>
+</div>
+</section>
+</main>
+</div>
+<footer class="page-footer"><div class="footer-wordmark">早知道<span>.</span></div><div>让判断有据，让好商品被看见。<small>商品信号 / 市场洞察 / 人工决策</small></div><button aria-label="返回顶部" class="back-top" data-scroll="page-title">↑</button></footer>
+
+<dialog id="override-dialog"><div class="dialog-heading"><div><div class="eyebrow">HUMAN IN THE LOOP</div><h2>提交你的审核决定</h2></div><button aria-label="关闭" class="close" data-close="override-dialog">×</button></div><p class="dialog-note">记录本次决定、理由及引用依据。</p><form id="override-form"><div class="form-grid"><label>操作人<input maxlength="80" name="operator" placeholder="姓名或工作代号" required=""/></label><label>最终决定<select name="decision"><option>放行</option><option>驳回</option></select></label></div><label>标准理由<select id="reason-options" name="reason_code"></select></label><label>改判或确认理由<textarea maxlength="2000" minlength="6" name="reason" placeholder="说明你实际核对的事实、证据和仍需跟进的问题" required="" rows="3"></textarea></label><fieldset><legend>引用本次证据（至少 1 条）</legend><div id="evidence-options"></div></fieldset><label class="check"><input name="confirmed" required="" type="checkbox"/> 我确认这是本人提交的决定，理由中的人工检查由我负责。</label><button class="button primary wide" type="submit">确认并追加决策记录</button></form></dialog>
+<dialog id="guide-dialog"><div class="dialog-heading"><h2>5 分钟完成一次判断</h2><button aria-label="关闭" class="close" data-close="guide-dialog">×</button></div><ol class="guide"><li><b>选一件商品</b><span>左侧展示全部商品，支持按放行、驳回筛选及编号、品类搜索。</span></li><li><b>解释当前决定</b><span>让助手解释放行或驳回的依据。商品、决定、市场和依据可在侧栏切换。</span></li><li><b>反问与查证</b><span>试试“按重复铺货再看一遍”，点击 E 编号，查看来源原文、信息时间和抓取时间。</span></li><li><b>提交人工决定</b><span>选择理由码、填写事实依据并引用证据；保存本次决定与依据。</span></li><li><b>导出并回放</b><span>导出本会话日志和原文快照；刷新页面可继续当前会话。</span></li></ol></dialog>
+<div class="toast" hidden="" id="toast" role="status"></div>
+<script defer="" src="/app.js"></script>
+</body></html>

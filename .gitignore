@@ -1,0 +1,10 @@
+__pycache__/
+artifacts/
+*.env
+.env
+.env.*
+server*.log
+predictions/active.json
+predictions/active.tmp
+predictions/runs/
+predictions-*/

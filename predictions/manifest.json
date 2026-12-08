@@ -1,0 +1,26 @@
+[
+  {
+    "batch": "B03",
+    "source": "../主体/Ver.22/artifacts/check1/B03/prediction.csv",
+    "file": "predictions/v22_B03.csv",
+    "sha256": "e472730c15620659da8059cf2e0e73ac094838c82b27acb117f68a088737543b"
+  },
+  {
+    "batch": "B04",
+    "source": "../主体/Ver.22/artifacts/check1/B04/prediction.csv",
+    "file": "predictions/v22_B04.csv",
+    "sha256": "00c7eefedbe60593bded992fe84600085812e482f97cf899cd538fd6e510a604"
+  },
+  {
+    "batch": "B05",
+    "source": "../主体/Ver.22/artifacts/check1/B05/prediction.csv",
+    "file": "predictions/v22_B05.csv",
+    "sha256": "73654c1571854c3c99d2604448c6783167a7ba11aeba2d33e31b2c3cb8cff876"
+  },
+  {
+    "batch": "B06",
+    "source": "../主体/Ver.22/artifacts/submission_public.csv",
+    "file": "predictions/v22_B06.csv",
+    "sha256": "64b46ef3efac8356837a52186bdf8a0b0b3934fc9455ae53d448dc390a01788b"
+  }
+]
