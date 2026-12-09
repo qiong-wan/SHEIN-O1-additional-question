@@ -228,6 +228,7 @@ $('#logout-btn').onclick=async()=>{
   try{
     const status=await api('/api/auth/status');
     $('#env-path').textContent=status.env_path;
+    $('#env-path-base').textContent=status.env_path_base;
     if(status.authenticated){$('#login-panel').hidden=true;document.body.classList.remove('login-screen');await loadWorkspace();}
     else showLogin();
   }catch(error){$('#login-error').textContent=error.message;$('#login-error').hidden=false;}

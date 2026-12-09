@@ -6,7 +6,7 @@
 
 | 方法与路径 | 输入 | 输出／用途 |
 |---|---|---|
-| GET /api/auth/status | 无 | authenticated、env_path；不返回密钥 |
+| GET /api/auth/status | 无 | authenticated、env_path（相对路径）、env_path_base（路径基准）；不返回密钥或绝对路径 |
 | POST /api/auth/login | provider、api_key；other 另填 base_url、model | 验证模型连接，保存 env，设置 cookie |
 | POST /api/auth/logout | `{}` | 删除密钥配置，失效 cookie |
 | GET /api/model/status | 无 | ready、query_count、query_batches、training_batches、generated_at、job |

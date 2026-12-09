@@ -1116,7 +1116,14 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             query = parse_qs(urlsplit(self.path).query)
             if path=='/api/auth/status':
-                return self.send({'authenticated':self.authenticated(),'env_path':str(self.app.model.env)})
+                env=self.app.model.env.resolve()
+                try:
+                    display_path=Path(os.path.relpath(env,ROOT)).as_posix()
+                    path_base='相对于附加题目录'
+                except ValueError:  # Windows cannot express a relative path across drives.
+                    display_path=env.name
+                    path_base='相对于启动参数 --env-file 指定文件的所在目录'
+                return self.send({'authenticated':self.authenticated(),'env_path':display_path,'env_path_base':path_base})
             if path.startswith('/api/') and not self.authenticated():
                 return self.send({'error':'请先登录'},401)
             if path=='/api/meta':
